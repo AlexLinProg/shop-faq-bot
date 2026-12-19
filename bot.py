@@ -6,22 +6,15 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart
 from aiogram.types import KeyboardButton, Message, ReplyKeyboardMarkup
 
-dp = Dispatcher()
+from shopbot.db import Storage
 
-ANSWERS = {
-    "Доставка": "Доставляем курьером по городу за 1-2 дня, по России - СДЭК и Почтой.",
-    "Оплата": "Можно оплатить картой на сайте или при получении.",
-    "Возврат": "Вернуть товар можно в течение 14 дней, если он не был в использовании.",
-    "Часы работы": "Работаем каждый день с 10:00 до 20:00.",
-}
+dp = Dispatcher()
+db = Storage(os.getenv("DB_PATH", "shop.db"))
 
 
 def main_menu():
-    names = list(ANSWERS)
-    rows = [
-        [KeyboardButton(text=names[0]), KeyboardButton(text=names[1])],
-        [KeyboardButton(text=names[2]), KeyboardButton(text=names[3])],
-    ]
+    buttons = [KeyboardButton(text=t["title"]) for t in db.topics()]
+    rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
 
 
@@ -34,9 +27,11 @@ async def start(message: Message):
     )
 
 
-@dp.message(F.text.in_(ANSWERS))
+@dp.message(F.text)
 async def topic(message: Message):
-    await message.answer(ANSWERS[message.text])
+    row = db.topic_by_title(message.text)
+    if row:
+        await message.answer(row["answer"])
 
 
 async def main():
