@@ -1,4 +1,5 @@
 import sqlite3
+import time
 
 from shopbot.seed import TOPICS
 
@@ -18,7 +19,16 @@ CREATE TABLE IF NOT EXISTS products (
     description TEXT NOT NULL DEFAULT '',
     active INTEGER NOT NULL DEFAULT 1
 );
+
+CREATE TABLE IF NOT EXISTS users (
+    user_id INTEGER PRIMARY KEY,
+    product_id INTEGER,
+    selected_at INTEGER
+);
 """
+
+# сколько секунд держим выбранный товар как контекст вопроса
+SELECTION_TTL = 2 * 60 * 60
 
 
 class Storage:
@@ -68,3 +78,26 @@ class Storage:
                     (it["sku"], it["title"], it["price"], it["description"]),
                 )
         return len(items)
+
+    def select_product(self, user_id, product_id, now=None):
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO users (user_id, product_id, selected_at) VALUES (?, ?, ?) "
+                "ON CONFLICT(user_id) DO UPDATE SET product_id = excluded.product_id, "
+                "selected_at = excluded.selected_at",
+                (user_id, product_id, int(now or time.time())),
+            )
+
+    def clear_selection(self, user_id):
+        with self.conn:
+            self.conn.execute("UPDATE users SET product_id = NULL WHERE user_id = ?", (user_id,))
+
+    def selected_product(self, user_id, now=None):
+        row = self.conn.execute(
+            "SELECT p.*, u.selected_at FROM users u JOIN products p ON p.id = u.product_id "
+            "WHERE u.user_id = ?",
+            (user_id,),
+        ).fetchone()
+        if not row or (now or time.time()) - row["selected_at"] > SELECTION_TTL:
+            return None
+        return row

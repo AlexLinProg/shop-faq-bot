@@ -11,6 +11,7 @@ router = Router()
 
 @router.message(CommandStart())
 async def start(message: Message, db: Storage):
+    db.clear_selection(message.from_user.id)
     await message.answer(
         "Привет! Я бот магазина. Подскажу про доставку, оплату и возврат, "
         "а если не смогу - передам вопрос менеджеру.",
@@ -35,9 +36,21 @@ async def show_product(call: CallbackQuery, callback_data: kb.ProductCb, db: Sto
     if not p or not p["active"]:
         await call.answer("Этого товара уже нет в каталоге", show_alert=True)
         return
+    db.select_product(call.from_user.id, p["id"])
     await call.message.edit_text(
-        texts.product_card(p), reply_markup=kb.product(db.topics()), parse_mode="HTML"
+        texts.product_card(p), reply_markup=kb.product(p["id"], db.topics()), parse_mode="HTML"
     )
+    await call.answer()
+
+
+@router.callback_query(kb.AskCb.filter())
+async def ask_about_product(call: CallbackQuery, callback_data: kb.AskCb, db: Storage):
+    p = db.product(callback_data.id)
+    if not p or not p["active"]:
+        await call.answer("Этого товара уже нет в каталоге", show_alert=True)
+        return
+    db.select_product(call.from_user.id, p["id"])
+    await call.message.answer(texts.ask_prompt(p), parse_mode="HTML")
     await call.answer()
 
 

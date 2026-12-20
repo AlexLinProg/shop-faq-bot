@@ -12,3 +12,7 @@ def product_card(p):
     if p["description"]:
         lines += ["", escape(p["description"])]
     return "\n".join(lines)
+
+
+def ask_prompt(p):
+    return f"Напишите вопрос про <b>{escape(p['title'])}</b> одним сообщением."

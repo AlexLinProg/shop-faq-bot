@@ -8,6 +8,10 @@ class ProductCb(CallbackData, prefix="p"):
     id: int
 
 
+class AskCb(CallbackData, prefix="ask"):
+    id: int
+
+
 class TopicCb(CallbackData, prefix="t"):
     key: str
 
@@ -30,11 +34,12 @@ def catalog(products):
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def product(topics):
+def product(product_id, topics):
     buttons = [
         InlineKeyboardButton(text=t["title"], callback_data=TopicCb(key=t["key"]).pack())
         for t in topics
     ]
-    rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+    rows = [[InlineKeyboardButton(text="Задать вопрос про этот товар", callback_data=AskCb(id=product_id).pack())]]
+    rows += [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
     rows.append([InlineKeyboardButton(text="Назад к каталогу", callback_data="catalog")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
