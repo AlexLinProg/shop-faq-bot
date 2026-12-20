@@ -1,11 +1,13 @@
-from aiogram import F, Router
+from aiogram import Bot, F, Router
 from aiogram.filters import CommandStart
 from aiogram.types import CallbackQuery, Message
 
 from shopbot import keyboards as kb
 from shopbot import texts
+from shopbot.config import Config
 from shopbot.db import Storage
 from shopbot.matcher import find_topic
+from shopbot.questions import send_to_manager
 
 router = Router()
 
@@ -64,7 +66,25 @@ async def topic_button(call: CallbackQuery, callback_data: kb.TopicCb, db: Stora
 
 
 @router.message(F.text)
-async def free_text(message: Message, db: Storage):
-    row = db.topic_by_title(message.text) or find_topic(message.text, db.topics())
+async def free_text(message: Message, bot: Bot, db: Storage, config: Config):
+    row = db.topic_by_title(message.text)
     if row:
         await message.answer(row["answer"])
+        return
+
+    user = message.from_user
+    product = db.selected_product(user.id)
+    qid = db.add_question(
+        user.id,
+        texts.user_label(user.full_name, user.username),
+        message.text,
+        product_id=product["id"] if product else None,
+    )
+    row = find_topic(message.text, db.topics())
+    if row:
+        db.set_auto_answered(qid, row["key"])
+        await message.answer(row["answer"])
+        return
+
+    await send_to_manager(bot, db, config, qid)
+    await message.answer("Такого ответа у меня нет, передал вопрос менеджеру. Он ответит прямо сюда.")

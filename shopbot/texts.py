@@ -16,3 +16,17 @@ def product_card(p):
 
 def ask_prompt(p):
     return f"Напишите вопрос про <b>{escape(p['title'])}</b> одним сообщением."
+
+
+def user_label(name, username):
+    return f"{name} (@{username})" if username else name
+
+
+def manager_question(q, product=None):
+    lines = [f"<b>Вопрос #{q['id']}</b>", f"От: {escape(q['user_name'])}"]
+    if product:
+        lines.append(f"Товар: {escape(product['title'])}, {price(product['price'])}")
+    else:
+        lines.append("Товар: не выбран")
+    lines += ["", escape(q["text"])]
+    return "\n".join(lines)

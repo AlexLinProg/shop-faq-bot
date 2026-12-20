@@ -26,6 +26,21 @@ CREATE TABLE IF NOT EXISTS users (
     product_id INTEGER,
     selected_at INTEGER
 );
+
+CREATE TABLE IF NOT EXISTS questions (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    user_name TEXT NOT NULL DEFAULT '',
+    product_id INTEGER,
+    text TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new',
+    topic_key TEXT,
+    manager_chat_id INTEGER,
+    manager_msg_id INTEGER,
+    answer TEXT,
+    created_at INTEGER NOT NULL,
+    answered_at INTEGER
+);
 """
 
 # сколько секунд держим выбранный товар как контекст вопроса
@@ -113,3 +128,30 @@ class Storage:
         if not row or (now or time.time()) - row["selected_at"] > SELECTION_TTL:
             return None
         return row
+
+    def add_question(self, user_id, user_name, text, product_id=None, now=None):
+        with self.conn:
+            cur = self.conn.execute(
+                "INSERT INTO questions (user_id, user_name, product_id, text, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (user_id, user_name, product_id, text, int(now or time.time())),
+            )
+        return cur.lastrowid
+
+    def question(self, question_id):
+        return self.conn.execute("SELECT * FROM questions WHERE id = ?", (question_id,)).fetchone()
+
+    def set_auto_answered(self, question_id, topic_key):
+        with self.conn:
+            self.conn.execute(
+                "UPDATE questions SET status = 'auto', topic_key = ? WHERE id = ?",
+                (topic_key, question_id),
+            )
+
+    def set_forwarded(self, question_id, chat_id, message_id):
+        with self.conn:
+            self.conn.execute(
+                "UPDATE questions SET status = 'open', manager_chat_id = ?, manager_msg_id = ? "
+                "WHERE id = ?",
+                (chat_id, message_id, question_id),
+            )
