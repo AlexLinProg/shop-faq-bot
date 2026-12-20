@@ -41,6 +41,9 @@ class Storage:
     def topics(self):
         return self.conn.execute("SELECT * FROM topics ORDER BY position").fetchall()
 
+    def topic(self, key):
+        return self.conn.execute("SELECT * FROM topics WHERE key = ?", (key,)).fetchone()
+
     def topic_by_title(self, title):
         return self.conn.execute("SELECT * FROM topics WHERE title = ?", (title,)).fetchone()
 

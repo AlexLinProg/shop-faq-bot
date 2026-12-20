@@ -1,7 +1,40 @@
-from aiogram.types import KeyboardButton, ReplyKeyboardMarkup
+from aiogram.filters.callback_data import CallbackData
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup
+
+from shopbot import texts
+
+
+class ProductCb(CallbackData, prefix="p"):
+    id: int
+
+
+class TopicCb(CallbackData, prefix="t"):
+    key: str
 
 
 def main_menu(topics):
     buttons = [KeyboardButton(text=t["title"]) for t in topics]
-    rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+    rows = [[KeyboardButton(text=texts.CATALOG_BUTTON)]]
+    rows += [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
+
+
+def catalog(products):
+    rows = [
+        [InlineKeyboardButton(
+            text=f"{p['title']} - {texts.price(p['price'])}",
+            callback_data=ProductCb(id=p["id"]).pack(),
+        )]
+        for p in products
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def product(topics):
+    buttons = [
+        InlineKeyboardButton(text=t["title"], callback_data=TopicCb(key=t["key"]).pack())
+        for t in topics
+    ]
+    rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
+    rows.append([InlineKeyboardButton(text="Назад к каталогу", callback_data="catalog")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
