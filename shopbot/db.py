@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS topics (
     key TEXT PRIMARY KEY,
     title TEXT NOT NULL,
     answer TEXT NOT NULL,
+    keywords TEXT NOT NULL DEFAULT '',
     position INTEGER NOT NULL DEFAULT 0
 );
 
@@ -36,15 +37,26 @@ class Storage:
         self.conn = sqlite3.connect(path)
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
+        self._migrate()
         self._seed()
 
+    def _migrate(self):
+        # база могла остаться от старой версии без ключевых слов
+        cols = [r["name"] for r in self.conn.execute("PRAGMA table_info(topics)")]
+        if "keywords" not in cols:
+            self.conn.execute("ALTER TABLE topics ADD COLUMN keywords TEXT NOT NULL DEFAULT ''")
+            for t in TOPICS:
+                self.conn.execute(
+                    "UPDATE topics SET keywords = ? WHERE key = ?", (t["keywords"], t["key"])
+                )
+            self.conn.commit()
+
     def _seed(self):
-        if self.conn.execute("SELECT COUNT(*) FROM topics").fetchone()[0]:
-            return
+        # добавляем только недостающие темы, тексты владельца не трогаем
         for pos, t in enumerate(TOPICS):
             self.conn.execute(
-                "INSERT INTO topics (key, title, answer, position) VALUES (?, ?, ?, ?)",
-                (t["key"], t["title"], t["answer"], pos),
+                "INSERT OR IGNORE INTO topics (key, title, answer, keywords, position) VALUES (?, ?, ?, ?, ?)",
+                (t["key"], t["title"], t["answer"], t["keywords"], pos),
             )
         self.conn.commit()
 

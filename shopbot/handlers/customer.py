@@ -5,6 +5,7 @@ from aiogram.types import CallbackQuery, Message
 from shopbot import keyboards as kb
 from shopbot import texts
 from shopbot.db import Storage
+from shopbot.matcher import find_topic
 
 router = Router()
 
@@ -63,7 +64,7 @@ async def topic_button(call: CallbackQuery, callback_data: kb.TopicCb, db: Stora
 
 
 @router.message(F.text)
-async def topic(message: Message, db: Storage):
-    row = db.topic_by_title(message.text)
+async def free_text(message: Message, db: Storage):
+    row = db.topic_by_title(message.text) or find_topic(message.text, db.topics())
     if row:
         await message.answer(row["answer"])
