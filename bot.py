@@ -6,7 +6,7 @@ from aiogram import Bot, Dispatcher
 from shopbot.catalog import parse_catalog
 from shopbot.config import load_config
 from shopbot.db import Storage
-from shopbot.handlers import customer
+from shopbot.handlers import customer, manager
 
 
 async def main():
@@ -18,6 +18,7 @@ async def main():
             db.replace_catalog(parse_catalog(f.read()))
     bot = Bot(config.bot_token)
     dp = Dispatcher(db=db, config=config)
+    dp.include_router(manager.router)
     dp.include_router(customer.router)
     await dp.start_polling(bot)
 

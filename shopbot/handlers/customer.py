@@ -10,6 +10,7 @@ from shopbot.matcher import find_topic
 from shopbot.questions import send_to_manager
 
 router = Router()
+router.message.filter(F.chat.type == "private")
 
 
 @router.message(CommandStart())

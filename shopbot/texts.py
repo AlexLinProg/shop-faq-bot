@@ -30,3 +30,12 @@ def manager_question(q, product=None):
         lines.append("Товар: не выбран")
     lines += ["", escape(q["text"])]
     return "\n".join(lines)
+
+
+def short(text, limit=60):
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[: limit - 3].rstrip() + "..."
+
+
+def answer_header(q):
+    return f"Ответ менеджера на ваш вопрос «{escape(short(q['text']))}»:"

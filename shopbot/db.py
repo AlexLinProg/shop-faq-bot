@@ -155,3 +155,16 @@ class Storage:
                 "WHERE id = ?",
                 (chat_id, message_id, question_id),
             )
+
+    def question_by_manager_message(self, chat_id, message_id):
+        return self.conn.execute(
+            "SELECT * FROM questions WHERE manager_chat_id = ? AND manager_msg_id = ?",
+            (chat_id, message_id),
+        ).fetchone()
+
+    def set_answered(self, question_id, answer, now=None):
+        with self.conn:
+            self.conn.execute(
+                "UPDATE questions SET status = 'answered', answer = ?, answered_at = ? WHERE id = ?",
+                (answer, int(now or time.time()), question_id),
+            )
