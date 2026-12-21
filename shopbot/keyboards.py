@@ -12,6 +12,10 @@ class AskCb(CallbackData, prefix="ask"):
     id: int
 
 
+class EscalateCb(CallbackData, prefix="esc"):
+    question_id: int
+
+
 class TopicCb(CallbackData, prefix="t"):
     key: str
 
@@ -43,3 +47,10 @@ def product(product_id, topics):
     rows += [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
     rows.append([InlineKeyboardButton(text="Назад к каталогу", callback_data="catalog")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def not_helpful(question_id):
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+        text="Не то, спросить менеджера",
+        callback_data=EscalateCb(question_id=question_id).pack(),
+    )]])

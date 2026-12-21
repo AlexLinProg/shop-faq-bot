@@ -83,8 +83,23 @@ async def free_text(message: Message, bot: Bot, db: Storage, config: Config):
     row = find_topic(message.text, db.topics())
     if row:
         db.set_auto_answered(qid, row["key"])
-        await message.answer(row["answer"])
+        await message.answer(row["answer"], reply_markup=kb.not_helpful(qid))
         return
 
     await send_to_manager(bot, db, config, qid)
     await message.answer("Такого ответа у меня нет, передал вопрос менеджеру. Он ответит прямо сюда.")
+
+
+@router.callback_query(kb.EscalateCb.filter())
+async def escalate(call: CallbackQuery, callback_data: kb.EscalateCb, bot: Bot, db: Storage, config: Config):
+    q = db.question(callback_data.question_id)
+    if not q or q["user_id"] != call.from_user.id:
+        await call.answer()
+        return
+    if q["status"] != "auto":
+        await call.answer("Этот вопрос уже у менеджера")
+        return
+    await send_to_manager(bot, db, config, q["id"])
+    await call.message.edit_reply_markup(reply_markup=None)
+    await call.message.answer("Передал вопрос менеджеру, он ответит прямо сюда.")
+    await call.answer()
