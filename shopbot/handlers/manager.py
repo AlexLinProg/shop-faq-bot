@@ -6,6 +6,7 @@ from shopbot import texts
 from shopbot.config import Config
 from shopbot.db import Storage
 from shopbot.filters import ManagerChat, ReplyToQuestion
+from shopbot.questions import mark_answered
 
 router = Router()
 router.message.filter(ManagerChat())
@@ -39,4 +40,5 @@ async def manager_reply(message: Message, question, bot: Bot, db: Storage):
     await bot.send_message(q["user_id"], texts.answer_header(q), parse_mode="HTML")
     await bot.copy_message(q["user_id"], message.chat.id, message.message_id)
     db.set_answered(q["id"], answer_text(message))
+    await mark_answered(bot, db, q, message.from_user.full_name)
     await message.reply(f"Отправил покупателю, вопрос #{q['id']} закрыт.")

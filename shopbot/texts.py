@@ -22,13 +22,15 @@ def user_label(name, username):
     return f"{name} (@{username})" if username else name
 
 
-def manager_question(q, product=None):
+def manager_question(q, product=None, answered_by=None):
     lines = [f"<b>Вопрос #{q['id']}</b>", f"От: {escape(q['user_name'])}"]
     if product:
         lines.append(f"Товар: {escape(product['title'])}, {price(product['price'])}")
     else:
         lines.append("Товар: не выбран")
     lines += ["", escape(q["text"])]
+    if answered_by:
+        lines += ["", f"<i>Ответил(а): {escape(answered_by)}</i>"]
     return "\n".join(lines)
 
 

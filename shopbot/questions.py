@@ -1,4 +1,7 @@
+import logging
+
 from aiogram import Bot
+from aiogram.exceptions import TelegramBadRequest
 
 from shopbot import keyboards as kb
 from shopbot import texts
@@ -16,3 +19,21 @@ async def send_to_manager(bot: Bot, db: Storage, config: Config, question_id: in
         reply_markup=kb.manager_question(q["id"]),
     )
     db.set_forwarded(q["id"], msg.chat.id, msg.message_id)
+
+
+async def mark_answered(bot: Bot, db: Storage, q, answered_by):
+    """Дописываем в исходный вопрос у менеджера, кто ответил, чтобы в группе не отвечали дважды."""
+    if not q["manager_msg_id"]:
+        return
+    product = db.product(q["product_id"]) if q["product_id"] else None
+    try:
+        await bot.edit_message_text(
+            texts.manager_question(q, product, answered_by=answered_by),
+            chat_id=q["manager_chat_id"],
+            message_id=q["manager_msg_id"],
+            parse_mode="HTML",
+            reply_markup=kb.manager_question(q["id"]),
+        )
+    except TelegramBadRequest as e:
+        # сообщение могли удалить или текст не поменялся, это не страшно
+        logging.info("не смог обновить вопрос #%s: %s", q["id"], e)
