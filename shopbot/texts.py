@@ -1,6 +1,7 @@
 from html import escape
 
 CATALOG_BUTTON = "Каталог"
+MANAGER_UNAVAILABLE = "Не получилось передать вопрос менеджеру, попробуйте чуть позже."
 
 
 def price(value):

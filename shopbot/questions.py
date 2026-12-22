@@ -1,7 +1,7 @@
 import logging
 
 from aiogram import Bot
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 
 from shopbot import keyboards as kb
 from shopbot import texts
@@ -12,13 +12,19 @@ from shopbot.db import Storage
 async def send_to_manager(bot: Bot, db: Storage, config: Config, question_id: int):
     q = db.question(question_id)
     product = db.product(q["product_id"]) if q["product_id"] else None
-    msg = await bot.send_message(
-        config.manager_chat_id,
-        texts.manager_question(q, product),
-        parse_mode="HTML",
-        reply_markup=kb.manager_question(q["id"]),
-    )
+    try:
+        msg = await bot.send_message(
+            config.manager_chat_id,
+            texts.manager_question(q, product),
+            parse_mode="HTML",
+            reply_markup=kb.manager_question(q["id"]),
+        )
+    except TelegramAPIError:
+        # чаще всего бота не добавили в группу менеджеров или неверный MANAGER_CHAT_ID
+        logging.exception("не смог отправить вопрос #%s менеджеру", q["id"])
+        return False
     db.set_forwarded(q["id"], msg.chat.id, msg.message_id)
+    return True
 
 
 async def mark_answered(bot: Bot, db: Storage, q, answered_by):

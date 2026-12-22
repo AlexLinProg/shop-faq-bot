@@ -87,8 +87,10 @@ async def free_text(message: Message, bot: Bot, db: Storage, config: Config):
         await message.answer(row["answer"], reply_markup=kb.not_helpful(qid))
         return
 
-    await send_to_manager(bot, db, config, qid)
-    await message.answer("Такого ответа у меня нет, передал вопрос менеджеру. Он ответит прямо сюда.")
+    if await send_to_manager(bot, db, config, qid):
+        await message.answer("Такого ответа у меня нет, передал вопрос менеджеру. Он ответит прямо сюда.")
+    else:
+        await message.answer(texts.MANAGER_UNAVAILABLE)
 
 
 @router.callback_query(kb.EscalateCb.filter())
@@ -100,7 +102,9 @@ async def escalate(call: CallbackQuery, callback_data: kb.EscalateCb, bot: Bot, 
     if q["status"] != "auto":
         await call.answer("Этот вопрос уже у менеджера")
         return
-    await send_to_manager(bot, db, config, q["id"])
+    if not await send_to_manager(bot, db, config, q["id"]):
+        await call.answer(texts.MANAGER_UNAVAILABLE, show_alert=True)
+        return
     await call.message.edit_reply_markup(reply_markup=None)
     await call.message.answer("Передал вопрос менеджеру, он ответит прямо сюда.")
     await call.answer()

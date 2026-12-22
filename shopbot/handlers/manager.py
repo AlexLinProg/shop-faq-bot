@@ -1,4 +1,5 @@
 from aiogram import Bot, Router
+from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
 from aiogram.types import CallbackQuery, Message
 
 from shopbot import keyboards as kb
@@ -37,8 +38,15 @@ async def reply_button(call: CallbackQuery, callback_data: kb.ReplyCb, db: Stora
 @router.message(ReplyToQuestion())
 async def manager_reply(message: Message, question, bot: Bot, db: Storage):
     q = question
-    await bot.send_message(q["user_id"], texts.answer_header(q), parse_mode="HTML")
-    await bot.copy_message(q["user_id"], message.chat.id, message.message_id)
+    try:
+        await bot.send_message(q["user_id"], texts.answer_header(q), parse_mode="HTML")
+        await bot.copy_message(q["user_id"], message.chat.id, message.message_id)
+    except (TelegramForbiddenError, TelegramBadRequest):
+        await message.reply(
+            "Не получилось отправить: покупатель заблокировал бота или удалил чат. "
+            f"Если надо, ответьте ему сами: {q['user_name']}"
+        )
+        return
     db.set_answered(q["id"], answer_text(message))
     await mark_answered(bot, db, q, message.from_user.full_name)
     await message.reply(f"Отправил покупателю, вопрос #{q['id']} закрыт.")
