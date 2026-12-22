@@ -41,6 +41,14 @@ CREATE TABLE IF NOT EXISTS questions (
     created_at INTEGER NOT NULL,
     answered_at INTEGER
 );
+
+-- какие сообщения в чате менеджера относятся к какому вопросу (сам вопрос и подсказки «ответ на #N»)
+CREATE TABLE IF NOT EXISTS manager_links (
+    chat_id INTEGER NOT NULL,
+    message_id INTEGER NOT NULL,
+    question_id INTEGER NOT NULL,
+    PRIMARY KEY (chat_id, message_id)
+);
 """
 
 # сколько секунд держим выбранный товар как контекст вопроса
@@ -155,10 +163,19 @@ class Storage:
                 "WHERE id = ?",
                 (chat_id, message_id, question_id),
             )
+        self.link_manager_message(chat_id, message_id, question_id)
+
+    def link_manager_message(self, chat_id, message_id, question_id):
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO manager_links (chat_id, message_id, question_id) VALUES (?, ?, ?)",
+                (chat_id, message_id, question_id),
+            )
 
     def question_by_manager_message(self, chat_id, message_id):
         return self.conn.execute(
-            "SELECT * FROM questions WHERE manager_chat_id = ? AND manager_msg_id = ?",
+            "SELECT q.* FROM manager_links l JOIN questions q ON q.id = l.question_id "
+            "WHERE l.chat_id = ? AND l.message_id = ?",
             (chat_id, message_id),
         ).fetchone()
 

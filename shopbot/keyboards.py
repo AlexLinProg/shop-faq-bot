@@ -1,5 +1,11 @@
 from aiogram.filters.callback_data import CallbackData
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup
+from aiogram.types import (
+    ForceReply,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    KeyboardButton,
+    ReplyKeyboardMarkup,
+)
 
 from shopbot import texts
 
@@ -13,6 +19,10 @@ class AskCb(CallbackData, prefix="ask"):
 
 
 class EscalateCb(CallbackData, prefix="esc"):
+    question_id: int
+
+
+class ReplyCb(CallbackData, prefix="reply"):
     question_id: int
 
 
@@ -54,3 +64,13 @@ def not_helpful(question_id):
         text="Не то, спросить менеджера",
         callback_data=EscalateCb(question_id=question_id).pack(),
     )]])
+
+
+def manager_question(question_id):
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+        text="Ответить", callback_data=ReplyCb(question_id=question_id).pack()
+    )]])
+
+
+def force_reply(placeholder):
+    return ForceReply(selective=True, input_field_placeholder=placeholder)
