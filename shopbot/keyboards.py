@@ -92,5 +92,6 @@ def admin_menu(topics):
 def admin_topic(key):
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Изменить ответ", callback_data=AdminTopicCb(key=key, action="answer").pack())],
+        [InlineKeyboardButton(text="Ключевые слова", callback_data=AdminTopicCb(key=key, action="keywords").pack())],
         [InlineKeyboardButton(text="Назад", callback_data="admin")],
     ])

@@ -8,6 +8,7 @@ from shopbot import keyboards as kb
 from shopbot import texts
 from shopbot.db import Storage
 from shopbot.filters import IsAdmin
+from shopbot.matcher import parse_keywords
 
 router = Router()
 router.message.filter(F.chat.type == "private", IsAdmin())
@@ -16,6 +17,7 @@ router.callback_query.filter(IsAdmin())
 
 class Edit(StatesGroup):
     answer = State()
+    keywords = State()
 
 
 async def show_menu(message: Message, db: Storage, edit=False):
@@ -73,3 +75,22 @@ async def save_answer(message: Message, db: Storage, state: FSMContext):
     await state.clear()
     await message.answer("Сохранил. Вот как это видят покупатели:")
     await message.answer(db.topic(key)["answer"], parse_mode="HTML")
+
+
+@router.callback_query(kb.AdminTopicCb.filter(F.action == "keywords"))
+async def ask_keywords(call: CallbackQuery, callback_data: kb.AdminTopicCb, state: FSMContext, db: Storage):
+    t = db.topic(callback_data.key)
+    await state.set_state(Edit.keywords)
+    await state.update_data(key=callback_data.key)
+    await call.message.answer(f"Сейчас: {t['keywords'] or 'пусто'}\n\n{texts.KEYWORDS_HELP}")
+    await call.answer()
+
+
+@router.message(Edit.keywords, F.text)
+async def save_keywords(message: Message, db: Storage, state: FSMContext):
+    key = (await state.get_data())["key"]
+    raw = "" if message.text.strip() == "-" else message.text
+    keywords = ", ".join(parse_keywords(raw))
+    db.update_topic(key, keywords=keywords)
+    await state.clear()
+    await message.answer(f"Сохранил: {keywords}" if keywords else "Автоответ по этой теме выключен.")
