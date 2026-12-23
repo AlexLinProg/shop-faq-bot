@@ -62,7 +62,7 @@ async def ask_about_product(call: CallbackQuery, callback_data: kb.AskCb, db: St
 async def topic_button(call: CallbackQuery, callback_data: kb.TopicCb, db: Storage):
     row = db.topic(callback_data.key)
     if row:
-        await call.message.answer(row["answer"])
+        await call.message.answer(row["answer"], parse_mode="HTML")
     await call.answer()
 
 
@@ -70,7 +70,7 @@ async def topic_button(call: CallbackQuery, callback_data: kb.TopicCb, db: Stora
 async def free_text(message: Message, bot: Bot, db: Storage, config: Config):
     row = db.topic_by_title(message.text)
     if row:
-        await message.answer(row["answer"])
+        await message.answer(row["answer"], parse_mode="HTML")
         return
 
     user = message.from_user
@@ -84,7 +84,7 @@ async def free_text(message: Message, bot: Bot, db: Storage, config: Config):
     row = find_topic(message.text, db.topics())
     if row:
         db.set_auto_answered(qid, row["key"])
-        await message.answer(row["answer"], reply_markup=kb.not_helpful(qid))
+        await message.answer(row["answer"], parse_mode="HTML", reply_markup=kb.not_helpful(qid))
         return
 
     if await send_to_manager(bot, db, config, qid):

@@ -10,6 +10,11 @@ class ManagerChat(BaseFilter):
         return message.chat.id == config.manager_chat_id
 
 
+class IsAdmin(BaseFilter):
+    async def __call__(self, event, config: Config) -> bool:
+        return event.from_user is not None and event.from_user.id in config.admin_ids
+
+
 class ReplyToQuestion(BaseFilter):
     """Сообщение - реплай на вопрос в чате менеджера. Сам вопрос передаём в хендлер."""
 

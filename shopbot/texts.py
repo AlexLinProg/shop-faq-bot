@@ -42,3 +42,7 @@ def short(text, limit=60):
 
 def answer_header(q):
     return f"Ответ менеджера на ваш вопрос «{escape(short(q['text']))}»:"
+
+
+def admin_topic(t):
+    return f"<b>{escape(t['title'])}</b>\n\n{t['answer']}"

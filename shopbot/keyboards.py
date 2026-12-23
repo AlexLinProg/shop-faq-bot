@@ -74,3 +74,23 @@ def manager_question(question_id):
 
 def force_reply(placeholder):
     return ForceReply(selective=True, input_field_placeholder=placeholder)
+
+
+class AdminTopicCb(CallbackData, prefix="at"):
+    key: str
+    action: str = "show"
+
+
+def admin_menu(topics):
+    rows = [
+        [InlineKeyboardButton(text=t["title"], callback_data=AdminTopicCb(key=t["key"]).pack())]
+        for t in topics
+    ]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def admin_topic(key):
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="Изменить ответ", callback_data=AdminTopicCb(key=key, action="answer").pack())],
+        [InlineKeyboardButton(text="Назад", callback_data="admin")],
+    ])

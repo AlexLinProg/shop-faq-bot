@@ -89,6 +89,15 @@ class Storage:
     def topic(self, key):
         return self.conn.execute("SELECT * FROM topics WHERE key = ?", (key,)).fetchone()
 
+    def update_topic(self, key, **fields):
+        allowed = {"title", "answer", "keywords"}
+        fields = {k: v for k, v in fields.items() if k in allowed}
+        if not fields:
+            return
+        sets = ", ".join(f"{k} = ?" for k in fields)
+        with self.conn:
+            self.conn.execute(f"UPDATE topics SET {sets} WHERE key = ?", (*fields.values(), key))
+
     def topic_by_title(self, title):
         return self.conn.execute("SELECT * FROM topics WHERE title = ?", (title,)).fetchone()
 
