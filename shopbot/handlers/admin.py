@@ -1,11 +1,14 @@
-from aiogram import F, Router
+import io
+
+from aiogram import Bot, F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import BufferedInputFile, CallbackQuery, Message
 
 from shopbot import keyboards as kb
 from shopbot import texts
+from shopbot.catalog import CatalogError, decode_upload, export_catalog, parse_catalog
 from shopbot.db import Storage
 from shopbot.filters import IsAdmin
 from shopbot.matcher import parse_keywords
@@ -13,6 +16,8 @@ from shopbot.matcher import parse_keywords
 router = Router()
 router.message.filter(F.chat.type == "private", IsAdmin())
 router.callback_query.filter(IsAdmin())
+
+MAX_CATALOG_SIZE = 2 * 1024 * 1024
 
 
 class Edit(StatesGroup):
@@ -94,3 +99,37 @@ async def save_keywords(message: Message, db: Storage, state: FSMContext):
     db.update_topic(key, keywords=keywords)
     await state.clear()
     await message.answer(f"Сохранил: {keywords}" if keywords else "Автоответ по этой теме выключен.")
+
+
+@router.callback_query(F.data == "admin:catalog")
+async def catalog_file(call: CallbackQuery, db: Storage):
+    products = db.products()
+    data = export_catalog(products).encode("utf-8-sig")
+    await call.message.answer_document(
+        BufferedInputFile(data, filename="catalog.csv"),
+        caption=(
+            f"Сейчас в каталоге {len(products)} шт. Поправьте файл в Excel или Google Таблицах "
+            "и пришлите обратно сюда, бот заменит каталог. Колонки: sku, title, price, description."
+        ),
+    )
+    await call.answer()
+
+
+@router.message(F.document)
+async def catalog_upload(message: Message, bot: Bot, db: Storage):
+    doc = message.document
+    if not (doc.file_name or "").lower().endswith(".csv"):
+        await message.answer("Каталог принимаю только в CSV.")
+        return
+    if doc.file_size and doc.file_size > MAX_CATALOG_SIZE:
+        await message.answer("Файл слишком большой для каталога, до 2 МБ.")
+        return
+    buf = io.BytesIO()
+    await bot.download(doc, destination=buf)
+    try:
+        items = parse_catalog(decode_upload(buf.getvalue()))
+    except CatalogError as e:
+        await message.answer(f"Каталог не обновил: {e}")
+        return
+    count = db.replace_catalog(items)
+    await message.answer(f"Каталог обновлён, товаров: {count}.")

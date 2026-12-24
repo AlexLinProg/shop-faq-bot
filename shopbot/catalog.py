@@ -38,3 +38,22 @@ def parse_catalog(text):
     if not items:
         raise CatalogError("в файле нет товаров")
     return items
+
+
+def export_catalog(products):
+    out = io.StringIO()
+    writer = csv.writer(out, delimiter=";", lineterminator="\n")
+    writer.writerow(FIELDS)
+    for p in products:
+        writer.writerow([p["sku"], p["title"], p["price"], p["description"]])
+    return out.getvalue()
+
+
+def decode_upload(data: bytes):
+    # excel у нас часто сохраняет csv в cp1251
+    for enc in ("utf-8-sig", "cp1251"):
+        try:
+            return data.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    raise CatalogError("не получилось прочитать файл, сохраните его в UTF-8")
