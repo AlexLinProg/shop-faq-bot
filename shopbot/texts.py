@@ -55,3 +55,39 @@ KEYWORDS_HELP = (
     "Чтобы отключить автоответ по теме, пришлите минус: -\n"
     "/cancel - отмена"
 )
+
+
+def ago(seconds):
+    minutes = int(seconds // 60)
+    if minutes < 60:
+        return f"{max(minutes, 1)} мин назад"
+    hours = minutes // 60
+    if hours < 24:
+        return f"{hours} ч назад"
+    return f"{hours // 24} дн назад"
+
+
+def open_questions(rows, now):
+    if not rows:
+        return "Вопросов без ответа нет."
+    parts = ["<b>Ждут ответа:</b>"]
+    for q in rows:
+        parts.append(
+            f"\n#{q['id']}, {ago(now - q['created_at'])}, {escape(q['user_name'])}\n{escape(short(q['text'], 120))}"
+        )
+    parts.append("\nОтветить можно в чате менеджера, реплаем на вопрос.")
+    return "\n".join(parts)
+
+
+def admin_header(stats, open_count):
+    lines = [
+        "<b>Настройки магазина</b>",
+        "",
+        f"За 7 дней вопросов: {stats['total']}",
+        f"Бот ответил сам: {stats['auto']}",
+        f"Ушло менеджеру: {stats['manager']}, из них с ответом: {stats['answered']}",
+    ]
+    if open_count:
+        lines.append(f"Сейчас ждут ответа: {open_count}")
+    lines += ["", "Выберите тему, чтобы поправить ответ:"]
+    return "\n".join(lines)

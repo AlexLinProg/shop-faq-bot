@@ -87,6 +87,7 @@ def admin_menu(topics):
         for t in topics
     ]
     rows.append([InlineKeyboardButton(text="Каталог (CSV)", callback_data="admin:catalog")])
+    rows.append([InlineKeyboardButton(text="Вопросы без ответа", callback_data="admin:open")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

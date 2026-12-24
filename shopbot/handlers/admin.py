@@ -1,4 +1,5 @@
 import io
+import time
 
 from aiogram import Bot, F, Router
 from aiogram.filters import Command, StateFilter
@@ -26,12 +27,13 @@ class Edit(StatesGroup):
 
 
 async def show_menu(message: Message, db: Storage, edit=False):
-    text = "Настройки ответов. Выберите тему:"
+    week_ago = int(time.time()) - 7 * 24 * 3600
+    text = texts.admin_header(db.stats(since=week_ago), db.count_open())
     markup = kb.admin_menu(db.topics())
     if edit:
-        await message.edit_text(text, reply_markup=markup)
+        await message.edit_text(text, parse_mode="HTML", reply_markup=markup)
     else:
-        await message.answer(text, reply_markup=markup)
+        await message.answer(text, parse_mode="HTML", reply_markup=markup)
 
 
 @router.message(Command("admin"))
@@ -99,6 +101,13 @@ async def save_keywords(message: Message, db: Storage, state: FSMContext):
     db.update_topic(key, keywords=keywords)
     await state.clear()
     await message.answer(f"Сохранил: {keywords}" if keywords else "Автоответ по этой теме выключен.")
+
+
+@router.callback_query(F.data == "admin:open")
+async def open_questions(call: CallbackQuery, db: Storage):
+    text = texts.open_questions(db.open_questions(), now=int(time.time()))
+    await call.message.answer(text, parse_mode="HTML")
+    await call.answer()
 
 
 @router.callback_query(F.data == "admin:catalog")

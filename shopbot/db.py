@@ -194,3 +194,23 @@ class Storage:
                 "UPDATE questions SET status = 'answered', answer = ?, answered_at = ? WHERE id = ?",
                 (answer, int(now or time.time()), question_id),
             )
+
+    def open_questions(self, limit=15):
+        return self.conn.execute(
+            "SELECT * FROM questions WHERE status = 'open' ORDER BY created_at LIMIT ?", (limit,)
+        ).fetchall()
+
+    def count_open(self):
+        return self.conn.execute("SELECT COUNT(*) FROM questions WHERE status = 'open'").fetchone()[0]
+
+    def stats(self, since):
+        rows = self.conn.execute(
+            "SELECT status, COUNT(*) AS n FROM questions WHERE created_at >= ? GROUP BY status", (since,)
+        ).fetchall()
+        by_status = {r["status"]: r["n"] for r in rows}
+        return {
+            "total": sum(by_status.values()),
+            "auto": by_status.get("auto", 0),
+            "manager": by_status.get("open", 0) + by_status.get("answered", 0),
+            "answered": by_status.get("answered", 0),
+        }
