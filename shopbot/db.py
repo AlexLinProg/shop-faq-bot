@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS topics (
     title TEXT NOT NULL,
     answer TEXT NOT NULL,
     keywords TEXT NOT NULL DEFAULT '',
-    position INTEGER NOT NULL DEFAULT 0
+    position INTEGER NOT NULL DEFAULT 0,
+    hidden INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS products (
@@ -64,8 +65,11 @@ class Storage:
         self._seed()
 
     def _migrate(self):
-        # база могла остаться от старой версии без ключевых слов
+        # база могла остаться от старой версии без новых колонок
         cols = [r["name"] for r in self.conn.execute("PRAGMA table_info(topics)")]
+        if "hidden" not in cols:
+            self.conn.execute("ALTER TABLE topics ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
+            self.conn.commit()
         if "keywords" not in cols:
             self.conn.execute("ALTER TABLE topics ADD COLUMN keywords TEXT NOT NULL DEFAULT ''")
             for t in TOPICS:
@@ -83,8 +87,9 @@ class Storage:
             )
         self.conn.commit()
 
-    def topics(self):
-        return self.conn.execute("SELECT * FROM topics ORDER BY position").fetchall()
+    def topics(self, with_hidden=False):
+        where = "" if with_hidden else "WHERE hidden = 0"
+        return self.conn.execute(f"SELECT * FROM topics {where} ORDER BY position").fetchall()
 
     def topic(self, key):
         return self.conn.execute("SELECT * FROM topics WHERE key = ?", (key,)).fetchone()
@@ -98,8 +103,31 @@ class Storage:
         with self.conn:
             self.conn.execute(f"UPDATE topics SET {sets} WHERE key = ?", (*fields.values(), key))
 
+    def add_topic(self, title):
+        with self.conn:
+            pos, n = self.conn.execute("SELECT COALESCE(MAX(position), 0) + 1, COUNT(*) FROM topics").fetchone()
+            key = f"own{n + 1}"
+            while self.topic(key):
+                n += 1
+                key = f"own{n + 1}"
+            self.conn.execute(
+                "INSERT INTO topics (key, title, answer, keywords, position) VALUES (?, ?, ?, '', ?)",
+                (key, title, "Ответ пока не заполнен.", pos),
+            )
+        return key
+
+    def set_topic_hidden(self, key, hidden):
+        # тему не удаляем, а прячем: встроенные иначе вернутся при запуске, да и вопросы на неё ссылаются
+        with self.conn:
+            self.conn.execute("UPDATE topics SET hidden = ? WHERE key = ?", (int(hidden), key))
+
     def topic_by_title(self, title):
-        return self.conn.execute("SELECT * FROM topics WHERE title = ?", (title,)).fetchone()
+        return self.conn.execute(
+            "SELECT * FROM topics WHERE title = ? AND hidden = 0", (title,)
+        ).fetchone()
+
+    def title_taken(self, title):
+        return self.conn.execute("SELECT 1 FROM topics WHERE title = ?", (title,)).fetchone() is not None
 
     def products(self):
         return self.conn.execute("SELECT * FROM products WHERE active = 1 ORDER BY id").fetchall()

@@ -46,7 +46,10 @@ def answer_header(q):
 
 def admin_topic(t):
     keywords = escape(t["keywords"]) or "нет, автоответ по этой теме не сработает"
-    return f"<b>{escape(t['title'])}</b>\n\n{t['answer']}\n\n<i>Ключевые слова:</i> {keywords}"
+    text = f"<b>{escape(t['title'])}</b>\n\n{t['answer']}\n\n<i>Ключевые слова:</i> {keywords}"
+    if t["hidden"]:
+        text += "\n\n<i>Тема скрыта, покупатели её не видят.</i>"
+    return text
 
 
 KEYWORDS_HELP = (

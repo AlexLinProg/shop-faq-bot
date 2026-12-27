@@ -83,17 +83,25 @@ class AdminTopicCb(CallbackData, prefix="at"):
 
 def admin_menu(topics):
     rows = [
-        [InlineKeyboardButton(text=t["title"], callback_data=AdminTopicCb(key=t["key"]).pack())]
+        [InlineKeyboardButton(
+            text=t["title"] + (" (скрыта)" if t["hidden"] else ""),
+            callback_data=AdminTopicCb(key=t["key"]).pack(),
+        )]
         for t in topics
     ]
+    rows.append([InlineKeyboardButton(text="+ Добавить тему", callback_data="admin:add")])
     rows.append([InlineKeyboardButton(text="Каталог (CSV)", callback_data="admin:catalog")])
     rows.append([InlineKeyboardButton(text="Вопросы без ответа", callback_data="admin:open")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def admin_topic(key):
+def admin_topic(key, hidden=False):
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Изменить ответ", callback_data=AdminTopicCb(key=key, action="answer").pack())],
         [InlineKeyboardButton(text="Ключевые слова", callback_data=AdminTopicCb(key=key, action="keywords").pack())],
+        [InlineKeyboardButton(
+            text="Показать покупателям" if hidden else "Скрыть тему",
+            callback_data=AdminTopicCb(key=key, action="show_topic" if hidden else "hide").pack(),
+        )],
         [InlineKeyboardButton(text="Назад", callback_data="admin")],
     ])

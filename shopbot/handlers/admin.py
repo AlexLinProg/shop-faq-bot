@@ -24,12 +24,13 @@ MAX_CATALOG_SIZE = 2 * 1024 * 1024
 class Edit(StatesGroup):
     answer = State()
     keywords = State()
+    new_topic = State()
 
 
 async def show_menu(message: Message, db: Storage, edit=False):
     week_ago = int(time.time()) - 7 * 24 * 3600
     text = texts.admin_header(db.stats(since=week_ago), db.count_open())
-    markup = kb.admin_menu(db.topics())
+    markup = kb.admin_menu(db.topics(with_hidden=True))
     if edit:
         await message.edit_text(text, parse_mode="HTML", reply_markup=markup)
     else:
@@ -60,8 +61,48 @@ async def show_topic(call: CallbackQuery, callback_data: kb.AdminTopicCb, db: St
     if not t:
         await call.answer("Темы уже нет", show_alert=True)
         return
-    await call.message.edit_text(texts.admin_topic(t), parse_mode="HTML", reply_markup=kb.admin_topic(t["key"]))
+    await call.message.edit_text(
+        texts.admin_topic(t), parse_mode="HTML", reply_markup=kb.admin_topic(t["key"], t["hidden"])
+    )
     await call.answer()
+
+
+@router.callback_query(kb.AdminTopicCb.filter(F.action.in_({"hide", "show_topic"})))
+async def toggle_topic(call: CallbackQuery, callback_data: kb.AdminTopicCb, db: Storage):
+    db.set_topic_hidden(callback_data.key, callback_data.action == "hide")
+    t = db.topic(callback_data.key)
+    await call.message.edit_text(
+        texts.admin_topic(t), parse_mode="HTML", reply_markup=kb.admin_topic(t["key"], t["hidden"])
+    )
+    await call.answer("Меню у покупателей обновится после /start")
+
+
+@router.callback_query(F.data == "admin:add")
+async def ask_new_topic(call: CallbackQuery, state: FSMContext):
+    await state.set_state(Edit.new_topic)
+    await call.message.answer(
+        "Как назвать тему? Это будет кнопка в меню, например «Самовывоз» или «Опт».\n/cancel - отмена"
+    )
+    await call.answer()
+
+
+@router.message(Edit.new_topic, F.text)
+async def save_new_topic(message: Message, db: Storage, state: FSMContext):
+    title = message.text.strip()
+    if len(title) > 30 or title.startswith("/"):
+        await message.answer("Название покороче, до 30 символов, и без слэша в начале.")
+        return
+    if db.title_taken(title) or title == texts.CATALOG_BUTTON:
+        await message.answer("Такая тема уже есть, придумайте другое название.")
+        return
+    key = db.add_topic(title)
+    await state.clear()
+    await message.answer(
+        texts.admin_topic(db.topic(key)) + "\n\nТеперь заполните ответ и ключевые слова. "
+        "Кнопка у покупателей появится после /start.",
+        parse_mode="HTML",
+        reply_markup=kb.admin_topic(key),
+    )
 
 
 @router.callback_query(kb.AdminTopicCb.filter(F.action == "answer"))
