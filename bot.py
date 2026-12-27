@@ -4,14 +4,18 @@ import logging
 from aiogram import Bot, Dispatcher
 
 from shopbot.catalog import parse_catalog
-from shopbot.config import load_config
+from shopbot.config import ConfigError, load_config
 from shopbot.db import Storage
 from shopbot.handlers import admin, customer, manager
 
 
 async def main():
     logging.basicConfig(level=logging.INFO)
-    config = load_config()
+    try:
+        config = load_config()
+    except ConfigError as e:
+        logging.error("настройки: %s", e)
+        return
     db = Storage(config.db_path)
     if not db.has_products():
         with open(config.catalog_path, encoding="utf-8") as f:
