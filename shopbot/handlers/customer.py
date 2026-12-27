@@ -1,5 +1,5 @@
 from aiogram import Bot, F, Router
-from aiogram.filters import CommandStart
+from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, Message
 
 from shopbot import keyboards as kb
@@ -64,6 +64,17 @@ async def topic_button(call: CallbackQuery, callback_data: kb.TopicCb, db: Stora
     if row:
         await call.message.answer(row["answer"], parse_mode="HTML")
     await call.answer()
+
+
+@router.message(Command("help"))
+async def help_(message: Message):
+    await message.answer(texts.HELP)
+
+
+@router.message(F.text.startswith("/"))
+async def unknown_command(message: Message):
+    # команды не считаем вопросами, иначе менеджеру прилетает «/settings»
+    await message.answer(texts.HELP)
 
 
 @router.message(F.text)
