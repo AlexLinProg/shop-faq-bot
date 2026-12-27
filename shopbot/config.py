@@ -1,6 +1,8 @@
 import os
 from dataclasses import dataclass
 
+from dotenv import load_dotenv
+
 
 @dataclass
 class Config:
@@ -18,6 +20,7 @@ class Config:
 
 
 def load_config():
+    load_dotenv()
     return Config(
         bot_token=os.environ["BOT_TOKEN"],
         manager_chat_id=int(os.environ["MANAGER_CHAT_ID"]),
