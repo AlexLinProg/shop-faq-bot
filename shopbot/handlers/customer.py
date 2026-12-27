@@ -26,7 +26,11 @@ async def start(message: Message, db: Storage):
 
 @router.message(F.text == texts.CATALOG_BUTTON)
 async def show_catalog(message: Message, db: Storage):
-    await message.answer("Выберите товар:", reply_markup=kb.catalog(db.products()))
+    products = db.products()
+    if not products:
+        await message.answer("Каталог пока пустой, но можно написать вопрос, передам менеджеру.")
+        return
+    await message.answer("Выберите товар:", reply_markup=kb.catalog(products))
 
 
 @router.callback_query(F.data == "catalog")

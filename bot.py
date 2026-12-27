@@ -3,7 +3,7 @@ import logging
 
 from aiogram import Bot, Dispatcher
 
-from shopbot.catalog import parse_catalog
+from shopbot.catalog import CatalogError, parse_catalog
 from shopbot.config import ConfigError, load_config
 from shopbot.db import Storage
 from shopbot.handlers import admin, customer, manager
@@ -18,8 +18,14 @@ async def main():
         return
     db = Storage(config.db_path)
     if not db.has_products():
-        with open(config.catalog_path, encoding="utf-8") as f:
-            db.replace_catalog(parse_catalog(f.read()))
+        try:
+            with open(config.catalog_path, encoding="utf-8-sig") as f:
+                db.replace_catalog(parse_catalog(f.read()))
+        except FileNotFoundError:
+            logging.warning("нет файла %s, каталог пока пустой, загрузить можно через /admin", config.catalog_path)
+        except CatalogError as e:
+            logging.error("не смог прочитать %s: %s", config.catalog_path, e)
+            return
     bot = Bot(config.bot_token)
     dp = Dispatcher(db=db, config=config)
     dp.include_router(admin.router)
