@@ -8,7 +8,7 @@ from shopbot.config import Config
 from shopbot.db import Storage
 from shopbot.hours import after_hours_note, is_working
 from shopbot.matcher import find_topic
-from shopbot.questions import send_to_manager
+from shopbot.questions import over_limit, send_to_manager
 
 router = Router()
 router.message.filter(F.chat.type == "private")
@@ -108,6 +108,9 @@ async def free_text(message: Message, bot: Bot, db: Storage, config: Config):
         await message.answer(row["answer"], parse_mode="HTML", reply_markup=kb.not_helpful(qid))
         return
 
+    if over_limit(db, config, user.id):
+        await message.answer(texts.TOO_MANY_QUESTIONS)
+        return
     if await send_to_manager(bot, db, config, qid):
         await message.answer(sent_text(config))
     else:
@@ -122,6 +125,9 @@ async def escalate(call: CallbackQuery, callback_data: kb.EscalateCb, bot: Bot, 
         return
     if q["status"] != "auto":
         await call.answer("Этот вопрос уже у менеджера")
+        return
+    if over_limit(db, config, call.from_user.id):
+        await call.answer(texts.TOO_MANY_QUESTIONS, show_alert=True)
         return
     if not await send_to_manager(bot, db, config, q["id"]):
         await call.answer(texts.MANAGER_UNAVAILABLE, show_alert=True)

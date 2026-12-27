@@ -223,6 +223,13 @@ class Storage:
                 (answer, int(now or time.time()), question_id),
             )
 
+    def sent_to_manager_since(self, user_id, since):
+        return self.conn.execute(
+            "SELECT COUNT(*) FROM questions "
+            "WHERE user_id = ? AND status IN ('open', 'answered') AND created_at >= ?",
+            (user_id, since),
+        ).fetchone()[0]
+
     def open_questions(self, limit=15):
         return self.conn.execute(
             "SELECT * FROM questions WHERE status = 'open' ORDER BY created_at LIMIT ?", (limit,)

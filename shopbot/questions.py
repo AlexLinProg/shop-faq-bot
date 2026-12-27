@@ -1,4 +1,5 @@
 import logging
+import time
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
@@ -7,6 +8,13 @@ from shopbot import keyboards as kb
 from shopbot import texts
 from shopbot.config import Config
 from shopbot.db import Storage
+
+
+def over_limit(db: Storage, config: Config, user_id, now=None):
+    if not config.question_limit:
+        return False
+    since = (now or time.time()) - 60 * 60
+    return db.sent_to_manager_since(user_id, since) >= config.question_limit
 
 
 async def send_to_manager(bot: Bot, db: Storage, config: Config, question_id: int):
