@@ -9,6 +9,10 @@ class Config:
     admin_ids: frozenset = frozenset()
     db_path: str = "shop.db"
     catalog_path: str = "catalog.csv"
+    # часы, когда менеджер отвечает (в часовом поясе магазина)
+    work_start: int = 10
+    work_end: int = 20
+    timezone: str = "Europe/Moscow"
 
 
 def load_config():
@@ -18,4 +22,7 @@ def load_config():
         admin_ids=frozenset(int(x) for x in os.getenv("ADMIN_IDS", "").replace(" ", "").split(",") if x),
         db_path=os.getenv("DB_PATH", "shop.db"),
         catalog_path=os.getenv("CATALOG_PATH", "catalog.csv"),
+        work_start=int(os.getenv("WORK_START", "10")),
+        work_end=int(os.getenv("WORK_END", "20")),
+        timezone=os.getenv("TIMEZONE", "Europe/Moscow"),
     )

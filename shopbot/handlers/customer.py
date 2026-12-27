@@ -6,6 +6,7 @@ from shopbot import keyboards as kb
 from shopbot import texts
 from shopbot.config import Config
 from shopbot.db import Storage
+from shopbot.hours import after_hours_note, is_working
 from shopbot.matcher import find_topic
 from shopbot.questions import send_to_manager
 
@@ -66,6 +67,15 @@ async def topic_button(call: CallbackQuery, callback_data: kb.TopicCb, db: Stora
     await call.answer()
 
 
+def sent_text(config: Config, short=False):
+    text = "Передал вопрос менеджеру, он ответит прямо сюда." if short else (
+        "Такого ответа у меня нет, передал вопрос менеджеру. Он ответит прямо сюда."
+    )
+    if not is_working(config.work_start, config.work_end, config.timezone):
+        text += "\n" + after_hours_note(config.work_start)
+    return text
+
+
 @router.message(Command("help"))
 async def help_(message: Message):
     await message.answer(texts.HELP)
@@ -99,7 +109,7 @@ async def free_text(message: Message, bot: Bot, db: Storage, config: Config):
         return
 
     if await send_to_manager(bot, db, config, qid):
-        await message.answer("Такого ответа у меня нет, передал вопрос менеджеру. Он ответит прямо сюда.")
+        await message.answer(sent_text(config))
     else:
         await message.answer(texts.MANAGER_UNAVAILABLE)
 
@@ -117,5 +127,5 @@ async def escalate(call: CallbackQuery, callback_data: kb.EscalateCb, bot: Bot, 
         await call.answer(texts.MANAGER_UNAVAILABLE, show_alert=True)
         return
     await call.message.edit_reply_markup(reply_markup=None)
-    await call.message.answer("Передал вопрос менеджеру, он ответит прямо сюда.")
+    await call.message.answer(sent_text(config, short=True))
     await call.answer()
