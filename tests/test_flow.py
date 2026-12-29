@@ -13,7 +13,7 @@ from fakebot import make_bot, message, update_cb, update_msg, user
 from shopbot import keyboards as kb
 from shopbot import texts
 from shopbot.config import Config
-from shopbot.handlers import admin, customer, manager
+from shopbot.handlers import admin, customer, manager, setup
 
 MANAGER = -100
 ADMIN = 9
@@ -21,7 +21,7 @@ BUYER = 7
 
 # роутеры в aiogram подключаются к диспетчеру один раз, поэтому диспетчер общий на все тесты
 DP = Dispatcher()
-DP.include_routers(admin.router, manager.router, customer.router)
+DP.include_routers(setup.router, admin.router, manager.router, customer.router)
 
 
 class Shop:
@@ -184,3 +184,9 @@ def test_not_admin_cant_edit(shop):
     shop.press(BUYER, kb.AdminTopicCb(key="payment", action="answer").pack())
     shop.send(BUYER, "Взлом")
     assert shop.db.topic("payment")["answer"] != "Взлом"
+
+
+def test_id_command_in_group(shop):
+    shop.send(55, "/id", chat_id=MANAGER)
+    assert "-100" in shop.last(MANAGER) and "55" in shop.last(MANAGER)
+    assert shop.db.count_open() == 0

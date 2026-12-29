@@ -6,7 +6,7 @@ from aiogram import Bot, Dispatcher
 from shopbot.catalog import CatalogError, parse_catalog
 from shopbot.config import ConfigError, load_config
 from shopbot.db import Storage
-from shopbot.handlers import admin, customer, manager
+from shopbot.handlers import admin, customer, manager, setup
 
 
 async def main():
@@ -28,6 +28,7 @@ async def main():
             return
     bot = Bot(config.bot_token)
     dp = Dispatcher(db=db, config=config)
+    dp.include_router(setup.router)
     dp.include_router(admin.router)
     dp.include_router(manager.router)
     dp.include_router(customer.router)
